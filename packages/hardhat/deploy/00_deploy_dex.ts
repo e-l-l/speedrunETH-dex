@@ -48,21 +48,41 @@ const deployYourContract: DeployFunction = async function (hre: HardhatRuntimeEn
   });
 
   const dex = (await hre.ethers.getContract("DEX", deployer)) as DEX;
+  const dexAddress = await dex.getAddress();
 
-  // // paste in your front-end address here to get 10 balloons on deploy:
-  // await balloons.transfer("YOUR_FRONTEND_ADDRESS", "" + 10 * 10 ** 18);
+  // Check if DEX is already initialized
+  const totalLiquidity = await dex.totalLiquidity();
 
-  // // uncomment to init DEX on deploy:
+  if (totalLiquidity === 0n) {
+    console.log("DEX not initialized, proceeding with initialization...");
 
-  // const dexAddress = await dex.getAddress();
-  // console.log("Approving DEX (" + dexAddress + ") to take Balloons from main account...");
-  // // If you are going to the testnet make sure your deployer account has enough ETH
-  // await balloons.approve(dexAddress, hre.ethers.parseEther("100"));
-  // console.log("INIT exchange...");
-  // await dex.init(hre.ethers.parseEther("5"), {
-  //   value: hre.ethers.parseEther("5"),
-  //   gasLimit: 200000,
-  // });
+    // Determine init amount based on network
+    const isLocalNetwork = hre.network.name === "localhost" || hre.network.name === "hardhat";
+    const initAmount = isLocalNetwork ? "5" : "0.01"; // Use 0.01 ETH for testnets, 5 ETH for local
+
+    console.log(`Initializing DEX with ${initAmount} ETH...`);
+
+    // paste in your front-end address here to get 10 balloons on deploy:
+    const frontendAddress = "0x55dd9eCe21E0CFc7da0828fa24FE8835D8CF0fA6";
+    try {
+      console.log(`Transferring 10 balloons to ${frontendAddress}...`);
+      await balloons.transfer(frontendAddress, hre.ethers.parseEther("10"));
+    } catch (error) {
+      console.log("Failed to transfer balloons (may be already transferred or insufficient balance):", error);
+    }
+
+    console.log("Approving DEX (" + dexAddress + ") to take Balloons from main account...");
+    await balloons.approve(dexAddress, hre.ethers.parseEther("100"));
+
+    console.log("INIT exchange...");
+    await dex.init(hre.ethers.parseEther(initAmount), {
+      value: hre.ethers.parseEther(initAmount),
+      gasLimit: 200000,
+    });
+    console.log("✅ DEX initialized successfully!");
+  } else {
+    console.log("✅ DEX already initialized with liquidity:", hre.ethers.formatEther(totalLiquidity));
+  }
 };
 
 export default deployYourContract;

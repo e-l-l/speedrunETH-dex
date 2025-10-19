@@ -26,6 +26,11 @@ const Events: NextPage = () => {
     eventName: "LiquidityRemoved",
   });
 
+  const { data: tokenApprovalEvents, isLoading: isTokenApprovalEventsLoading } = useScaffoldEventHistory({
+    contractName: "DEX",
+    eventName: "TokenApproval",
+  });
+
   return (
     <>
       <div className="flex items-center flex-col flex-grow pt-10">
@@ -199,6 +204,48 @@ const Events: NextPage = () => {
                           <td>{parseFloat(formatEther(event.args.ethOutput || 0n)).toFixed(4)}</td>
                           <td>{parseFloat(formatEther(event.args.tokensOutput || 0n)).toFixed(4)}</td>
                           <td>{parseFloat(formatEther(event.args.liquidityWithdrawn || 0n)).toFixed(4)}</td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {isTokenApprovalEventsLoading ? (
+          <div className="flex justify-center items-center mt-10">
+            <span className="loading loading-spinner loading-lg"></span>
+          </div>
+        ) : (
+          <div className="mt-8 mb-8">
+            <div className="text-center mb-4">
+              <span className="block text-2xl font-bold">Token Approval Events</span>
+            </div>
+            <div className="overflow-x-auto shadow-lg mb-5">
+              <table className="table table-zebra w-full">
+                <thead>
+                  <tr>
+                    <th className="bg-primary">Address</th>
+                    <th className="bg-primary">Amount Approved</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!tokenApprovalEvents || tokenApprovalEvents.length === 0 ? (
+                    <tr>
+                      <td colSpan={2} className="text-center">
+                        No events found
+                      </td>
+                    </tr>
+                  ) : (
+                    tokenApprovalEvents?.map((event, index) => {
+                      return (
+                        <tr key={index}>
+                          <td className="text-center">
+                            <Address address={event.args.approver} />
+                          </td>
+                          <td>{parseFloat(formatEther(event.args.amount || 0n)).toFixed(4)}</td>
                         </tr>
                       );
                     })
